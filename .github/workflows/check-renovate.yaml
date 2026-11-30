@@ -44,4 +44,4 @@ jobs:
         run: renovate --dry-run=full --autodiscover --print-config
         env:
           RENOVATE_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          RENOVATE_USE_BASE_BRANCH_CONFIG: ${{ github.ref }}
+          RENOVATE_USE_BASE_BRANCH_CONFIG: "merge-if-present"
