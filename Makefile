@@ -35,6 +35,24 @@ pack: pack-pip  ## Build all packages
 .PHONY: publish
 publish: publish-pypi  ## Publish packages
 
+.PHONY: install
+install: setup  ## Alias for 'setup'
+
+.PHONY: install-docs
+install-docs: setup-docs  ##- Alias for 'setup-docs'
+
+.PHONY: install-lint
+install-lint: setup-lint  ##- Alias for 'setup-lint'
+
+.PHONY: install-tests
+install-tests: setup-tests  ##- Alias for 'setup-tests'
+
+.PHONY: install-tics
+install-tics: setup-tics  ##- Alias for 'setup-tics'
+
+.PHONY: install-precommit
+install-precommit: setup-precommit  ##- Alias for 'setup-precommit'
+
 .PHONY: publish-pypi
 publish-pypi: clean pack-pip lint-twine  ## Publish Python packages to pypi
 	uv tool run twine upload dist/*

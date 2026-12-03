@@ -198,31 +198,6 @@ make clean
 make setup
 ```
 
-### Document the change
-
-Before you start documenting your changes, take a moment to familiarize yourself with
-the four categories of [Diátaxis](https://diataxis.fr), the framework that the
-documentation is built around.
-
-Most small changes call for updates to the existing pages that describe the current
-behavior. Look for how-to guides and references that mention the affected feature, and
-make any necessary changes.
-
-Major changes require new documentation describing the feature's usage and
-specifications.
-
-Once you've updated the documentation, build the site locally with:
-
-```bash
-make docs
-```
-
-Check for problems in the documentation with:
-
-```bash
-make lint-docs
-```
-
 ### Push the branch and open a PR
 
 Once your work is committed to your branch, push it to your fork:
