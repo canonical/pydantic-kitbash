@@ -5,16 +5,16 @@ requires-python = ">=3.10"
 license = "LGPL-3.0-or-later"
 classifiers = [
   "Development Status :: 5 - Production/Stable",
-  "Intended Audience :: Developers",
   "Framework :: Pydantic :: 2",
   "Framework :: Sphinx :: Extension",
-  "Topic :: Documentation :: Sphinx",
+  "Intended Audience :: Developers",
   "Programming Language :: Python :: 3",
   "Programming Language :: Python :: 3.10",
   "Programming Language :: Python :: 3.11",
   "Programming Language :: Python :: 3.12",
   "Programming Language :: Python :: 3.13",
   "Programming Language :: Python :: 3.14",
+  "Topic :: Documentation :: Sphinx",
 ]
 dependencies = [
   "docutils",
@@ -24,6 +24,8 @@ dependencies = [
 ]
 dynamic = ["readme", "version"]
 
+# Applications should avoid CVEs in optional, direct dependencies by setting a minimum
+# version in 'dependency-groups'.
 [dependency-groups]
 dev = [
   "bs4>=0.0.2",
@@ -37,9 +39,44 @@ dev = [
   "types-colorama",
   "types-setuptools",
 ]
+docs = [
+  "sphinx-lint~=1.0",
+  "sphinxext-rediraffe==0.3.0",
+  { include-group = "docs-sphinx-stack" },
+]
+# We disable the unused but default SP dependencies slated for removal
+# https://warthogs.atlassian.net/browse/DOCPR-2387
+docs-sphinx-stack = [
+  "canonical-sphinx~=0.6",
+  "myst-parser~=4.0",
+  "packaging~=26.1",
+  "rst2html>=2020.7.4",
+  "sphinx-autobuild>=2024.10.3",
+  # "sphinx-config-options~=0.1",
+  # "sphinx-contributor-listing~=0.1",
+  "sphinx-design==0.6.1",
+  # "sphinx-filtered-toctree~=0.1",
+  # "sphinx-last-updated-by-git~=0.3",
+  "sphinx-llm~=0.4",
+  "sphinx-notfound-page~=1.1",
+  "sphinx-related-links~=0.1",
+  # "sphinx-reredirects==0.1.6",
+  "sphinx-rerediraffe>=0.0.3,<1.0.0",
+  "sphinx-roles~=0.1",
+  "sphinx-sitemap~=2.9",
+  # "sphinx-tabs~=3.5",
+  "sphinx-terminal~=1.0",
+  # "sphinx-ubuntu-images~=0.1",
+  # "sphinx-youtube-links~=0.1",
+  "sphinxcontrib-jquery~=4.1",
+  # "sphinxcontrib-svg2pdfconverter[cairosvg]~=2.1",
+  "sphinxext-opengraph~=0.13",
+  "vale~=3.13",
+]
 lint = [
   "mypy>=1.16.0",
 ]
+tics = ["flake8", "pylint"]
 types = [
   "mypy[reports]~=2.4.0",
   "types-PyYAML",
@@ -55,7 +92,7 @@ build-backend = "setuptools.build_meta"
 
 [tool.codespell]
 ignore-words-list = "buildd,crate,keyserver,comandos,ro,dedent,dedented"
-skip = ".tox,.git,build,.*_cache,__pycache__,*.tar,*.snap,*.png,./node_modules,.direnv,.venv,venv,.vscode"
+skip = ".tox,.git,build,.*_cache,__pycache__,*.tar,*.snap,*.png,./node_modules,./docs/_build,.direnv,.venv,venv,.vscode"
 quiet-level = 3
 check-filenames = true
 
@@ -108,6 +145,7 @@ exclude = [
 ]
 
 [tool.pytest.ini_options]
+addopts = "--ignore=tests/spread"
 markers = ["slow: slow tests"]
 minversion = "7.0"
 pythonpath = "tests"
@@ -118,7 +156,7 @@ xfail_strict = true
 line-length = 88
 target-version = "py310"
 src = ["pydantic_kitbash", "tests"]
-extend-exclude = ["*/_version.py"]
+extend-exclude = ["docs", "*/_version.py"]
 
 [tool.ruff.format]
 docstring-code-format = true
@@ -133,6 +171,7 @@ select = [  # Base linting rule selections.
   # https://docs.google.com/document/d/1i1n8pDmFmWi4wTDpk-JfnWCVUThPJiggyPi2DYwBBu4/edit
   # All sections here are stable in ruff and shouldn't randomly introduce
   # failures with ruff updates.
+  "F",  # The rules built into Flake8
   "E",
   "W",  # pycodestyle errors and warnings
   "I",  # isort checking
@@ -183,9 +222,9 @@ select = [  # Base linting rule selections.
   "SLF",  # Prevent accessing private class members.
   "SIM",  # Code simplification
   "TID",  # Tidy imports
-  # The team have chosen to only use type-checking blocks when necessary to prevent circular imports.
-  # As such, the only enabled type-checking checks are those that warn of an import that needs to be
-  # removed from a type-checking block.
+  "TC001",  # Checks for first-party imports that are only used for type annotations
+  "TC002",  # Checks for third-party imports that are only used for type annotations
+  "TC003",  # Checks for standard library imports that are only used for type annotations
   "TC004",  # Remove imports from type-checking guard blocks if used at runtime
   "TC005",  # Delete empty type-checking blocks
   "ARG",  # Unused arguments
@@ -218,6 +257,7 @@ ignore = [
   "A003",  # Class attribute shadowing built-in (reason: Class attributes don't often get bare references)
   "SIM117",  # Use a single `with` statement with multiple contexts instead of nested `with` statements
   # (reason: this creates long lines that get wrapped and reduces readability)
+  "PLW1641",  # eq-without-hash (most of our classes should be unhashable)
 
   # Ignored due to conflicts with ruff's formatter:
   # https://docs.astral.sh/ruff/formatter/#conflicting-lint-rules
@@ -228,18 +268,26 @@ ignore = [
   "TRY003",  # Avoid specifying long messages outside the exception class
 ]
 
+[tool.ruff.lint.flake8-annotations]
+allow-star-arg-any = true
+
+[tool.ruff.lint.flake8-builtins]
+strict-checking = true
+
 [tool.ruff.lint.pydocstyle]
 ignore-decorators = [  # Functions with these decorators don't have to have docstrings.
   "typing.overload",  # Default configuration
-  # The next four are all variations on override, so child classes don't have to repeat parent classes' docstrings.
-  "overrides.override",
-  "overrides.overrides",
+  # The next two are variations on override, so child classes don't have to repeat parent classes' docstrings.
   "typing.override",
   "typing_extensions.override",
 ]
 
 [tool.ruff.lint.pylint]
 max-args = 8
+
+[tool.ruff.lint.pep8-naming]
+# Allow Pydantic's `@validator` decorator to trigger class method treatment.
+classmethod-decorators = ["pydantic.validator", "pydantic.root_validator"]
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**.py" = [  # Some things we want for the main project are unnecessary in tests.
@@ -250,8 +298,11 @@ max-args = 8
   "S103",  # Allow `os.chmod` setting a permissive mask `0o555` on file or directory
   "S108",  # Allow Probable insecure usage of temporary file or directory
   "PLR0913",  # Allow many arguments for test functions (useful if we need many fixtures)
+  "PLR0917",  # Allow many positional arguments for test functions (useful if we need many fixtures)
   "PLR2004",  # Allow magic values in tests
   "SLF",  # Allow accessing private members from tests.
+  "FBT001",  # Boolean-typed positional arguments are common in tests (e.g. parametrize)
+  "FBT002",  # Boolean default values are common in test helper functions
 ]
 "__init__.py" = [
   "I001",  # isort leaves init files alone by default, this makes ruff ignore them too.
@@ -293,5 +344,36 @@ git_describe_command = [
 
 [tool.uv]
 constraint-dependencies = [
+  # Basic constraints to allow --resolution=lowest.
+  #
+  # Libraries should avoid CVEs in direct and transitive dependencies by setting a
+  # minimum version in this section.
+  # This allows standalone builds to avoid CVEs while not placing undue constraints on
+  # downstream users of the library.
+  #
+  # Applications should avoid CVEs in transitive dependencies by setting a minimum
+  # version in this section.
+  "cffi>=1.15",
+  "httplib2>=0.20.0",
+  "iniconfig>=1.1.0",
+  "libnacl>=2.0",
+  "lxml>=5.0",
+  "markdown>=3.0",
+  "markupsafe>=2.0",
+  "oauthlib>=3.0.0",
+  "protobuf>=5.0",
+  "pynacl>=1.5",
+  "pyparsing>=3.0.0",
+  "pyproject-hooks>=1.0.0",
+  "pytz>=2020",
+  "pyyaml>=5.0",
+  "regex>=2021.11.10",
+  "setuptools>=50",
   "soupsieve>=2.9.2",
+  "sphinx-basic-ng>=1.0.0b1",
+  "starlette>=1.0.1",
+  "tornado>=4.0",
+  "urllib3>=2.0",
+  "webencodings>=0.4.0",
+  "wheel>=0.38",
 ]
