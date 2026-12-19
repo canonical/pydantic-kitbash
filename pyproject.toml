@@ -31,7 +31,7 @@ dev = [
   "bs4>=0.0.2",
   "build>=0.7.0",
   "coverage[toml]~=7.4",
-  "mypy[reports]~=2.4.0",
+  "mypy[reports]~=2.5.0",
   "pytest~=9.0",
   "pytest-cov~=7.0",
   "pytest-mock~=3.12",
@@ -78,7 +78,7 @@ lint = [
 ]
 tics = ["flake8", "pylint"]
 types = [
-  "mypy[reports]~=2.4.0",
+  "mypy[reports]~=2.5.0",
   "types-PyYAML",
   "types-Pygments",
   "types-colorama",
